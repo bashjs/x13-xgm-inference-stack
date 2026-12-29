@@ -1,0 +1,6 @@
+# Shell scripts and service files must keep LF endings: they run on Linux,
+# and core.autocrlf=true on Windows checkouts would otherwise corrupt them.
+*.sh text eol=lf
+*.service text eol=lf
+*.py text eol=lf
+install.sh text eol=lf

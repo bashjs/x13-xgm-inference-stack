@@ -1,0 +1,18 @@
+[Unit]
+Description=gateway — unified inference gateway (text + image engines, :8090)
+After=network.target basalt-server.service
+
+[Service]
+Type=simple
+# install.sh substitutes User=CHANGE_ME with the username you enter.
+User=CHANGE_ME
+Environment=GATEWAY_PORT=8090
+Environment=GATEWAY_LOG=%h/gateway.log
+ExecStart=/usr/bin/python3 %h/bin/gateway
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

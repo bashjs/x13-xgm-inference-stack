@@ -1,0 +1,25 @@
+[Unit]
+Description=ComfySweep — ComfyUI output/input cleaner (web dashboard :8191)
+# Optional: keeps ComfyUI's output/ input/ temp/ folders from filling the disk.
+# ComfyUI never deletes anything itself; this schedules safe age-based cleanup.
+# After install, open http://<host>:8191, run the wizard, and check Settings →
+# Safety. Dry-run-only mode is ON by default — preview first, then disable it.
+After=network.target comfyui.service
+
+[Service]
+Type=simple
+# install.sh substitutes User=CHANGE_ME with the username you enter.
+User=CHANGE_ME
+WorkingDirectory=%h/comfysweep
+Environment=COMFYSWEEP_DATA_DIR=%h/comfysweep-data
+Environment=COMFYSWEEP_HOST_ROOT=%h/ComfyUI
+Environment=COMFYSWEEP_PORT=8191
+# Bind to localhost only; reach it via SSH tunnel or put a reverse proxy in front.
+ExecStart=%h/comfysweep/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8191 --workers 1 --no-server-header
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,5 @@
+flux3-klein:
+    base_path: ~/models/flux3-klein
+    unet: unet
+    text_encoders: text_encoders
+    vae: vae

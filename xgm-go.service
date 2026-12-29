@@ -1,0 +1,19 @@
+[Unit]
+Description=Activate XG Mobile eGPU (RTX 3080) at boot
+# Ordering note: do NOT add After=multi-user.target here. Every engine unit
+# (basalt-server, gateway, comfyui) is WantedBy=multi-user.target, so
+# "After=multi-user + Before=engines" is an ordering cycle; systemd's cycle
+# breaker then DELETES the engines' start jobs and they never run (seen on
+# 2026-12-29: red [SKIP] lines at boot). With no explicit After, multi-user's
+# Wants= pulls this in early — fine, the script's preflight waits out GPU
+# holders — and Before= keeps it ahead of the engines.
+Before=basalt-server.service gateway.service comfyui.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/xgm-egpu go --force-kill
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

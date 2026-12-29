@@ -1,0 +1,16 @@
+[Unit]
+Description=Console blanker — keep the panel dark no matter what is printed
+# Runs late: after everything that prints to the console has had its turn.
+After=multi-user.target screen-off.service
+
+[Service]
+Type=oneshot
+# Wait past the last boot message, then:
+#  1. blank the framebuffer console (panel dark regardless of cursor/text)
+#  2. zero the backlight (belt and braces)
+#  3. re-zero the backlight once more after 30s, in case something re-lit it
+ExecStart=/bin/sh -c 'sleep 15; printf "\033[9;0]\033[14;0\033[0f" > /dev/console 2>/dev/null; echo 0 > /sys/class/backlight/amdgpu_bl1/brightness 2>/dev/null; echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null; sleep 30; echo 0 > /sys/class/backlight/amdgpu_bl1/brightness 2>/dev/null; echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

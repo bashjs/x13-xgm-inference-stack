@@ -1,0 +1,13 @@
+[Unit]
+Description=XGM idle watcher (suspend after 2x idle-unload window of empty eGPU)
+After=network.target basalt-server.service
+Wants=basalt-server.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xgm-idle-watch.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

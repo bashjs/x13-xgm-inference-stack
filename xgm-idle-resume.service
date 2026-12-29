@@ -1,0 +1,17 @@
+[Unit]
+Description=Re-activate eGPU and restart engines after idle-sleep resume
+After=suspend-resume.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Give the resume path a moment to settle, then bring the 3080 back on the bus.
+ExecStart=/usr/bin/sleep 3
+ExecStart=/usr/local/bin/xgm-egpu go
+# Let the GPU and driver fully settle before engines grab it.
+ExecStart=/usr/bin/sleep 5
+ExecStart=/usr/bin/systemctl start basalt-server gateway comfyui whisper-server
+ExecStart=/usr/bin/logger -t xgm-idle-resume "eGPU and engines restarted after resume"
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+[Unit]
+Description=Basalt-Ampere Inference Server (text engine, :8080)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# install.sh substitutes this with the username you enter.
+User=CHANGE_ME
+WorkingDirectory=%h/Basalt-Ampere
+Environment=PATH=%h/.local/bin:/opt/cuda/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/Basalt-Ampere/bin/basalt serve --config %h/Basalt-Ampere/basalt_config.json
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

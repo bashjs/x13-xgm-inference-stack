@@ -1,0 +1,17 @@
+[Unit]
+Description=Whisper STT Server (port 8081, CPU)
+After=network.target
+
+[Service]
+Type=simple
+# install.sh substitutes this with the username you enter.
+User=CHANGE_ME
+WorkingDirectory=%h/Basalt-Ampere
+ExecStart=%h/whisper-env/bin/gunicorn -w 1 --bind 0.0.0.0:8081 --timeout 120 whisper_server:app
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

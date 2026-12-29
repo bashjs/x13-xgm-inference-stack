@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "alias": "qwen4",
+      "model": "models/Qwen4-35B-A3B-Uncensored-STQ-3.000bpw-16GB.basalt",
+      "gpu": 0,
+      "kv": "int8",
+      "max-context": 131072,
+      "ple-io": "direct",
+      "vision": "dynamic",
+      "ram-reserve-mib": 512,
+      "idle-unload": 1800
+    },
+    {
+      "alias": "inkling",
+      "model": "models/Inkling-2-Mini-Unbound-v3.1-NVFP4-q8.basalt",
+      "gpu": 0,
+      "kv": "int8",
+      "max-context": 65536,
+      "vision": "dynamic",
+      "idle-unload": 1800
+    },
+    {
+      "alias": "gemma",
+      "model": "models/Gemma-4-26B-A4B-it-ultra-uncensored-heretic-NVFP4-F8.basalt",
+      "gpu": 0,
+      "kv": "fp8",
+      "max-context": 131072,
+      "vision": "dynamic",
+      "idle-unload": 1800
+    },
+    {
+      "alias": "qwen35-2b",
+      "model": "models/Qwen3.5-2B.basalt",
+      "gpu": 0,
+      "kv": "int8",
+      "max-context": 65536,
+      "spec": 0,
+      "idle-unload": 1800
+    }
+  ],
+  "server": {
+    "port": 8080,
+    "host": "0.0.0.0",
+    "lazy": true
+  }
+}
