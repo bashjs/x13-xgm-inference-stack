@@ -17,7 +17,7 @@
       "model": "models/Inkling-2-Mini-Unbound-v3.1-NVFP4-q8.basalt",
       "gpu": 0,
       "kv": "int8",
-      "max-context": 65536,
+      "max-context": 131072,
       "vision": "dynamic",
       "idle-unload": 1800
     },
