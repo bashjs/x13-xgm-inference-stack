@@ -1,10 +1,12 @@
 [Unit]
 Description=Re-activate eGPU and restart engines after idle-sleep resume
-After=suspend-resume.target
 
 [Service]
 Type=oneshot
-RemainAfterExit=yes
+# NOTE: no RemainAfterExit=yes — a oneshot with it stays "active (exited)"
+# forever, and `systemctl start` on an active unit is a no-op. The sleep
+# hook's post branch starts this unit after every resume; without dropping
+# RemainAfterExit, the second and later cycles would silently skip it.
 # Give the resume path a moment to settle, then bring the 3080 back on the bus.
 ExecStart=/usr/bin/sleep 3
 ExecStart=/usr/local/bin/xgm-egpu go
