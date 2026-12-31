@@ -29,8 +29,50 @@ Built around two upstream projects:
 
 ## Architecture
 
+```mermaid
+graph TB
+    subgraph CLIENTS["Clients — one OpenAI-compatible port"]
+        C["Hermes / Atomic Chat / curl / scripts"]
+    end
+
+    subgraph BOOT["systemd boot order"]
+        XGM["xgm-go.service<br/>xgm-egpu go --force-kill<br/>RTX 3080 live · Gen3 x8 · P0"]
+        GUARD["xgm-egpu-active (shutdown guard)<br/>runs 'off' before shutdown/reboot"]
+        DARK["screen-off + console-blank<br/>backlight 0 · console blanked · panel DPMS-off"]
+    end
+
+    subgraph GWSUB["gateway :8090 — the ingress"]
+        GW["OpenAI entry point<br/>owns VRAM arbitration between the two GPU tenants<br/>loads/unloads models via their APIs<br/>every transition verified by nvidia-smi"]
+    end
+
+    subgraph ENGINES["Engines"]
+        BASALT["basalt-server :8080 — text tenant<br/>qwen4 / inkling / gemma / qwen35-2b"]
+        COMFY["comfyui :8188 — image tenant<br/>FLUX-3 Klein Q4_K"]
+        WHISPER["whisper :8081 — STT, outside arbitration<br/>faster-whisper medium · CPU · always resident<br/>proxied through the gateway, works mid-generation"]
+    end
+
+    subgraph GPU["RTX 3080 XG Mobile — 16 GB VRAM"]
+        VRAM["one tenant at a time:<br/>text ≈ 15.4 GB  ·  image ≈ 10.4 GB"]
+    end
+
+    C -->|"POST /v1/chat/completions, /v1/images/generations,<br/>/v1/audio/transcriptions — name a model"| GW
+    XGM ==>|"Before= engines"| GW
+    GW ==>|"text tenant: /v1/load, /v1/unload"| BASALT
+    GW ==>|"image tenant: /api/free, workflow"| COMFY
+    GW -.->|"STT passthrough, no lock"| WHISPER
+    BASALT --- VRAM
+    COMFY --- VRAM
+
+    style GW fill:#2d6a4f,stroke:#1b4332,color:#fff
+    style XGM fill:#7b2cbf,stroke:#5a189a,color:#fff
+    style VRAM fill:#e9c46a,stroke:#b58b00,color:#1a1a1a
+    style WHISPER fill:#457b9d,stroke:#1d3557,color:#fff
 ```
-clients (agent / curl / scripts)
+
+The short version:
+
+```
+clients
    │  POST /v1/chat/completions, /v1/images/generations, /v1/audio/transcriptions
    ▼
 gateway :8090 ── VRAM arbitration: names a model, decides which engine holds
