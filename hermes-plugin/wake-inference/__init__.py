@@ -253,7 +253,7 @@ def on_request_failed(ctx: HookContext, event: ApiFailed) -> None:
         return None  # wake already in flight; stay silent on repeated retries
 
     try:
-        ctx.session.post("[..] Trying to wake inference.")
+        ctx.session.post("😴 Trying to wake inference.")
     except Exception:
         pass
 
