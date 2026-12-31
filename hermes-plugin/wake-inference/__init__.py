@@ -48,13 +48,9 @@ from hermes_sdk.hooks import ApiFailed, model
 
 plugin = Plugin()
 
-# Script/config locations come from the environment so nothing is hardcoded to
-# one deployment. Defaults match the common container layout (data dir mounted
-# at /opt/data); override via env if your layout differs.
-_DATA = os.environ.get("HERMES_DATA_DIR", "/opt/data")
-WAKE_SCRIPT = os.path.join(_DATA, "tools", "ampere-wake.py")
-SLEEP_SCRIPT = os.path.join(_DATA, "tools", "ampere-sleep.py")
-CONFIG_PATH = os.path.join(_DATA, "config.yaml")  # read the inference base_url at runtime
+WAKE_SCRIPT = "/opt/data/tools/ampere-wake.py"
+SLEEP_SCRIPT = "/opt/data/tools/ampere-sleep.py"
+CONFIG_PATH = "/opt/data/config.yaml"  # read the inference base_url at runtime
 WAKE_TIMEOUT_S = 210  # the script polls up to 180 s; keep a margin
 # A lock held longer than WAKE_TIMEOUT_S + margin is considered dead (the worker
 # crashed or never started) - reset it instead of blocking /wake forever.
@@ -86,6 +82,16 @@ def _inference_base_url() -> str:
 
 # Plain-ASCII result strings: emoji get mangled through some notification
 # transports (observed: "?? Trying to wake inference."), so markers are words.
+# Sleep-command labels: distinct from RESULT_TEXT (which describes the wake
+# outcome). The sleep script returns 0 both when it suspended the machine and
+# when the machine was already asleep - the script's own stdout says which.
+SLEEP_RESULT_TEXT = {
+    0: "[ok] Sleep requested.",
+    4: "[x] Sleep not configured / key missing.",
+    5: "[x] Could not reach the machine over SSH.",
+    6: "[x] Suspend rejected (sudoers / key restriction).",
+}
+
 RESULT_TEXT = {
     0: "[ok] Inference server is awake and serving.",
     2: "[!] Wake timed out (3 min) - the machine may need physical attention.",
@@ -300,5 +306,5 @@ async def sleep_command(ctx, raw_args: str) -> str:
             return 5, str(e)
 
     code, output = await asyncio.to_thread(_run)
-    line = RESULT_TEXT.get(code, f"Sleep script exited with {code}.")
+    line = SLEEP_RESULT_TEXT.get(code, f"Sleep script exited with {code}.")
     return f"{line}\n{output}" if output else line
