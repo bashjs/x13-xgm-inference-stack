@@ -1,0 +1,12 @@
+name: wake-inference
+version: 1.0.0
+description: >
+  Keeps an idle-suspending inference server reachable on demand. When a model
+  call fails at the transport level (no HTTP status = machine asleep) it sends
+  a Wake-on-LAN magic packet and waits until the gateway answers, so the
+  agent's built-in retries land on the awake server. Also registers the
+  /provider-wake and /provider-sleep slash commands for manual control from
+  any surface. All machine-specific values (MAC, gateway URL, SSH details)
+  come from the environment - nothing is hardcoded.
+provides_hooks:
+  - api_request_error

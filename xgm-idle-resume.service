@@ -7,13 +7,21 @@ Type=oneshot
 # forever, and `systemctl start` on an active unit is a no-op. The sleep
 # hook's post branch starts this unit after every resume; without dropping
 # RemainAfterExit, the second and later cycles would silently skip it.
-# Give the resume path a moment to settle, then bring the 3080 back on the bus.
-ExecStart=/usr/bin/sleep 3
+#
+# Speed-tuned resume: minimal settle delays (xgm-egpu go is synchronous - it
+# returns when the GPU is ready), and a model pre-warm so the first real
+# request from Hermes doesn't pay the ~20 s cold load.
+ExecStart=/usr/bin/sleep 1
 ExecStart=/usr/local/bin/xgm-egpu go
-# Let the GPU and driver fully settle before engines grab it.
-ExecStart=/usr/bin/sleep 5
+ExecStart=/usr/bin/sleep 2
 ExecStart=/usr/bin/systemctl start basalt-server gateway comfyui whisper-server
-ExecStart=/usr/bin/logger -t xgm-idle-resume "eGPU and engines restarted after resume"
+# Pre-warm: load the default model with a tiny request so the first real
+# request lands on a resident model. basalt lazy-loads on the first request;
+# this triggers that load now, in the background of the resume. fire-and-
+# forget: a failure here must not block the resume (the model would just
+# cold-load on the first real request, as before).
+ExecStart=/bin/sh -c 'curl -s -m 120 -o /dev/null http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d "{\"model\":\"qwen4\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":1}" || true'
+ExecStart=/usr/bin/logger -t xgm-idle-resume "eGPU and engines restarted after resume (model pre-warmed)"
 
 [Install]
 WantedBy=multi-user.target

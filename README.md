@@ -101,7 +101,10 @@ lightweight model is always reachable without the dock.
 | `xgm-idle-watch.sh` | The idle-sleep trigger: tails `journalctl -u basalt-server`, arms a countdown on basalt's own `model unloads after N s idle` (startup) and `model unloaded after N s idle` (timer fired) lines, cancels on any load activity, and `systemctl suspend`s after N×2 seconds of idle. No VRAM polling; matches only lines basalt already prints — the engine source is never patched. |
 | `xgm-idle-watch.service` | Runs the watcher (oneshot loop, `Restart=on-failure`). |
 | `xgm-egpu-sleep.sh` | System-sleep hook: `pre` — stops the four engines, then `xgm-egpu off` (the eGPU must leave the bus first or suspend wedges the GPU: Xid 154, needs a dock power-cycle); `post` — starts `xgm-idle-resume.service` with `--no-block` so the resume path stays fast. |
-| `xgm-idle-resume.service` | After wake: `xgm-egpu go`, wait for the driver to settle, restart the four engines. The watcher's journal tail sees the engines' startup lines and re-arms the countdown, so a woken machine that stays unused sleeps again. |
+| `xgm-idle-resume.service` | After wake: `xgm-egpu go`, wait for the driver to settle, restart the four engines, then pre-warm the default model with a tiny request so the first real request lands on a resident model. The watcher's journal tail sees the engines' startup lines and re-arms the countdown, so a woken machine that stays unused sleeps again. |
+| `ampere-wake.py` | Deterministic wake tool: sends a Wake-on-LAN magic packet for the server's NIC, then polls its OpenAI-compatible gateway until it answers. Stdlib only. All machine-specific values come from the environment (`WAKE_MAC`, `WAKE_GATEWAY`, optional `WAKE_BROADCAST`/`WAKE_UNICAST`) — nothing hardcoded. Exit 0 = awake, 2 = timeout, 3 = send/config error. |
+| `ampere-sleep.py` | Deterministic sleep tool: SSHes into the server and suspends it, secured by a dedicated command-restricted SSH key + narrow NOPASSWD sudoers rule. Connection details from the environment (`SLEEP_SSH_HOST`/`USER`/`KEY`, optional `WAKE_GATEWAY` to tell "already asleep" from "network broken"). Idempotent: reports "already asleep" as success. |
+| `hermes-plugin/wake-inference/` | Optional Hermes agent plugin: auto-wakes the server when a model call fails at the transport level (machine asleep), and registers `/provider-wake` + `/provider-sleep` slash commands. Paths and all machine-specific values come from the environment — nothing hardcoded. |
 | `egpu-boot-plan.md` | Full build history: every failure observed (ordering cycles, the ACPI-eject wedge, the screen re-lighting), the diagnosis, and the RECOVERY.md escape hatches. |
 
 ## Two rules learned the hard way
@@ -205,7 +208,13 @@ does **not** work on this firmware (no S5-wake option), hence idle-suspend
 rather than shutdown.
 
 Wake it remotely with a magic packet for the dock NIC's MAC on port 9
-(broadcast `192.168.0.255` or unicast to the reserved DHCP address).
+(broadcast, or unicast to the reserved DHCP address). The `ampere-wake.py`
+tool in this repo does exactly that — it reads the MAC and gateway URL from
+the environment, sends the packet, and polls until the server answers. For
+manual control from an agent, the optional `hermes-plugin/wake-inference/`
+plugin registers `/provider-wake` and `/provider-sleep` commands; both the
+wake and sleep tools take every machine-specific value from the environment,
+so nothing here is tied to one deployment.
 
 **Driver requirement:** with `NVreg_PreserveVideoMemoryAllocations` set (the
 mode this driver ships), s2idle refuses a plain PCI suspend — the internal
